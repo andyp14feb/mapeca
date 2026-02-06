@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+sqlalchemy[asyncio]
+psycopg2-binary
+asyncpg
+pydantic[email]
+pydantic-settings
+python-jose[cryptography]
+bcrypt
+cryptography
+python-multipart
+openpyxl
+alembic
+python-dotenv
+email-validator

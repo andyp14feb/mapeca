@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  SUPERADMIN
+  ADMIN
+}
+
+enum BookingDecision {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum BookingStatus {
+  MAIN
+  WAITING
+  CANCELLED
+}
+
+model AdminUser {
+  id            BigInt      @id @default(autoincrement())
+  email         String      @unique
+  username      String      @unique
+  passwordHash  String      @map("password_hash")
+  role          AdminRole   @default(ADMIN)
+  isActive      Boolean     @default(true) @map("is_active")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  
+  createdJobs   Job[]       @relation("CreatedBy")
+  decidedBookings Booking[] @relation("DecidedBy")
+  cancelledBookings Booking[] @relation("CancelledBy")
+  logs          AdminActionLog[]
+
+  @@map("admin_users")
+}
+
+model Worker {
+  id              BigInt      @id @default(autoincrement())
+  fullName        String      @map("full_name")
+  phoneNumber     String      @unique @map("phone_number")
+  email           String?
+  passportNoEnc   Bytes       @map("passport_no_enc")
+  passportNoHash  String      @unique @map("passport_no_hash")
+  passwordHash    String      @map("password_hash")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  
+  bookings        Booking[]
+  uploads         WorkerUpload[]
+
+  @@map("workers")
+}
+
+model Job {
+  jobId               BigInt      @id @default(autoincrement()) @map("job_id")
+  jobDate             DateTime    @db.Date @map("job_date")
+  description         String
+  projectId           BigInt      @map("project_id")
+  projectSubGroupId1  BigInt?     @map("project_sub_group_id1")
+  projectSubGroupId2  BigInt?     @map("project_sub_group_id2")
+  fee                 Decimal?    @db.Decimal(14, 2)
+  transport           Decimal?    @db.Decimal(14, 2)
+  mainQuota           Int         @map("main_quota")
+  waitingQuota        Int         @map("waiting_quota")
+  mainOccupied        Int         @default(0) @map("main_occupied")
+  waitingOccupied     Int         @default(0) @map("waiting_occupied")
+  isActive            Boolean     @default(true) @map("is_active")
+  
+  createdByAdminId    BigInt?     @map("created_by_admin_id")
+  createdBy           AdminUser?  @relation("CreatedBy", fields: [createdByAdminId], references: [id])
+  createdAt           DateTime    @default(now()) @map("created_at")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
+  
+  bookings            Booking[]
+
+  @@map("jobs")
+}
+
+model Booking {
+  bookingId           BigInt          @id @default(autoincrement()) @map("booking_id")
+  workerId            BigInt          @map("worker_id")
+  jobId               BigInt          @map("job_id")
+  jobDate             DateTime        @db.Date @map("job_date")
+  decision            BookingDecision @default(PENDING)
+  status              BookingStatus?
+  createdAt           DateTime        @default(now()) @map("created_at")
+  decidedAt           DateTime?       @map("decided_at")
+  decidedByAdminId    BigInt?         @map("decided_by_admin_id")
+  cancelledAt         DateTime?       @map("cancelled_at")
+  cancelledByAdminId  BigInt?         @map("cancelled_by_admin_id")
+
+  worker              Worker          @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  job                 Job             @relation(fields: [jobId], references: [jobId], onDelete: Restrict)
+  decidedBy           AdminUser?      @relation("DecidedBy", fields: [decidedByAdminId], references: [id])
+  cancelledBy         AdminUser?      @relation("CancelledBy", fields: [cancelledByAdminId], references: [id])
+
+  @@unique([workerId, jobId])
+  @@map("bookings")
+}
+
+model WorkerUpload {
+  id            BigInt      @id @default(autoincrement())
+  workerId      BigInt      @map("worker_id")
+  originalName  String?     @map("original_name")
+  storagePath   String      @map("storage_path")
+  mimeType      String?     @map("mime_type")
+  sizeBytes     BigInt?     @map("size_bytes")
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  worker        Worker      @relation(fields: [workerId], references: [id], onDelete: Cascade)
+
+  @@map("worker_uploads")
+}
+
+model AdminActionLog {
+  id            BigInt      @id @default(autoincrement())
+  adminUserId   BigInt?     @map("admin_user_id")
+  actionType    String      @map("action_type")
+  entityType    String?     @map("entity_type")
+  entityId      String?     @map("entity_id")
+  payloadJson   Json?       @map("payload_json")
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  adminUser     AdminUser?  @relation(fields: [adminUserId], references: [id])
+
+  @@map("admin_actions_log")
+}

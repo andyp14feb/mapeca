@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: mapeca
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/mapeca
+      JWT_SECRET_WORKER: ${JWT_SECRET_WORKER:-secret_worker}
+      JWT_SECRET_ADMIN: ${JWT_SECRET_ADMIN:-secret_admin}
+      PASSPORT_ENC_KEY: ${PASSPORT_ENC_KEY:-32char_secret_key_needs_replacement}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+    volumes:
+      - ./backend:/app
+      - uploads:/data/uploads
+
+volumes:
+  pgdata:
+  uploads:

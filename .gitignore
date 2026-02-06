@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.env
+backend/.env
+
+# Node
+node_modules/
+dist/
+build/
+.vscode/
+.idea/
+
+# System
+.DS_Store
+Thumbs.db
+
+# Planning docs
+planning_docs/
+**/planning_docs/
+*planning_docs*
+
+# APMT files
+APMT_*
